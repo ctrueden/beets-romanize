@@ -78,6 +78,14 @@ kana.
 
 ## Setup
 
+> [!NOTE]
+> On Python 3.13 and newer, the `japanese` extra needs a C compiler:
+> cutlet depends on [mojimoji](https://github.com/studio-ousia/mojimoji),
+> whose latest release has prebuilt wheels only up to Python 3.12,
+> so pip builds it from source[¹](https://github.com/polm/cutlet/issues/73)˒[²](https://github.com/studio-ousia/mojimoji/pull/27)˒[³](https://github.com/studio-ousia/mojimoji/issues/28).
+> If the build fails, install a compiler (e.g. Microsoft C++ Build Tools
+> on Windows, or `build-essential` on Debian/Ubuntu), or use Python 3.12.
+
 1. Install the plugin into the same environment as beets. For Japanese
    romanization (step 4), include the `japanese` extra, which installs cutlet
    and a dictionary of about 50 MB:
