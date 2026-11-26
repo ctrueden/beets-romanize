@@ -161,6 +161,8 @@ Use `-f` to look up again what is already known.
 
 In [tag mode](#tag-mode), `beet romanize` then writes the files whose tags are
 out of date. `beet romanize -p` only lists them, and looks nothing up.
+Unlike `beet write`, it writes only the romanized fields' tags, and leaves
+the files' other tags alone.
 
 Only music matched to MusicBrainz (with an `mb_albumid` or `mb_trackid`) can
 be looked up; everything else gets only the overrides, symbols and
@@ -245,6 +247,12 @@ date, so use `beet romanize` for that:
   your files. `beet romanize -p` lists which files would change first.
 - **After changing overrides** (or anything else that changes Latin forms):
   `beet romanize` again. It writes only files whose tags would change.
+
+`beet romanize` writes only the romanized fields' tags (and their
+`*_ORIGINAL` tags), so tags that the files have but the database lacks (say,
+ISRCs from another tagger) survive. Where a romanized field is empty in the
+database but not in a file (e.g. an `ARTISTS` tag from before beets had that
+field), the file's value is romanized.
 - **Turning tag mode off:** run `beet write`, which restores the original
   values and removes the `*_ORIGINAL` tags.
 

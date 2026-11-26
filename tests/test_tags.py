@@ -144,6 +144,32 @@ class TestTagMode(PluginTestHelper):
         self.run_command("romanize")
         assert self._raw(item)["title"] == "Glass Dream"
 
+    def test_sync_leaves_other_tags_alone(self):
+        item = self._item()
+        item.try_sync(write=True, move=False)  # Written without tag mode.
+        # Tags in the file that the database lacks.
+        mediafile = MediaFile(item.path)
+        mediafile.isrc = "JPTO00400959"
+        mediafile.artists = ["矢井田瞳"]
+        mediafile.save()
+        self.tag_mode(True)
+        self.run_command("romanize")
+        mediafile = MediaFile(item.path)
+        assert mediafile.isrc == "JPTO00400959"
+        assert tags.read_raw(mediafile, "title") == "Glass no Yume"
+        # A value only in the file is romanized, not removed.
+        assert tags.read_raw(mediafile, "artists") == ["Hitomi Yaida"]
+        assert mediafile.artists_original == ["矢井田瞳"]
+        item.load()
+        assert item.mtime == item.current_mtime()
+
+        # Syncing without tag mode restores the file's own value too.
+        self.tag_mode(False)
+        tags.sync(item, enabled=False)
+        mediafile = MediaFile(item.path)
+        assert tags.read_raw(mediafile, "artists") == ["矢井田瞳"]
+        assert mediafile.artists_original is None
+
 
 def test_write_tags_romanizes_other_values():
     # A value from another plugin (not the item's) is romanized as it is.

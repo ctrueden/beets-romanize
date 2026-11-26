@@ -145,11 +145,11 @@ class RomanizePlugin(BeetsPlugin):
         _tags.write_tags(item, tags, self.tag_mode)
 
     def sync_tags(self, items, pretend=False):
-        """Write the items whose files' tags differ from tag mode's."""
+        """Rewrite the romanized tags of files where they differ from tag mode's."""
         changed = 0
         for item in items:
             try:
-                diffs = _tags.differences(item, self.tag_mode)
+                diffs = _tags.sync(item, self.tag_mode, pretend)
             except (OSError, UnreadableFileError) as e:
                 self._log.warning("{}: {}", item.filepath, e)
                 continue
@@ -159,8 +159,6 @@ class RomanizePlugin(BeetsPlugin):
             ui.print_(format(item))
             for key, (have, want) in sorted(diffs.items()):
                 ui.print_(f"  {key}: {_show(have)} -> {_show(want)}")
-            if not pretend:
-                item.try_sync(write=True, move=False)
         self._log.info("{} {} files.", "Would write" if pretend else "Wrote", changed)
 
     ### Artist names ###

@@ -16,14 +16,15 @@ each original in a tag of its own (TITLE_ORIGINAL=硝子の夢). Three parts:
   always sees the original values: `beet write` does not find the Latin
   forms to be changes (and rewrite every file each time), and `beet update`
   and imports do not read them into the database.
-- Syncing: `sync()` writes the files whose tags differ from what tag mode
-  would write, e.g. after turning tag mode on, or after the overrides or
-  looked-up titles change. (`beet write` cannot tell, since it sees the
-  original values.)
+- Syncing: `sync()` rewrites the romanized fields' tags in files where they
+  differ from what tag mode would write, e.g. after turning tag mode on, or
+  after the overrides or looked-up titles change. (`beet write` cannot tell,
+  since it sees the original values.) It leaves the files' other tags alone.
 """
 
 import copy
 
+from beets import config
 from beets.library import Item
 from beets.util import syspath
 from mediafile import (
@@ -170,20 +171,32 @@ def _empty(value):
 ### Syncing ###
 
 
-def expected(item, enabled):
-    """The values tag mode writes to an item's file, for the romanized fields."""
-    tags = {key: item.get(key) for key in keys()}
+def expected(item, enabled, mediafile=None):
+    """The values tag mode writes to an item's file, for the romanized fields.
+
+    Where the item has no value for a field but its `mediafile` does (e.g. an
+    `artists` tag from before beets had that field), the file's value is used
+    (its original, if it has one), so that syncing romanizes it rather than
+    removing it.
+    """
+    tags = {}
+    for key in keys():
+        value = item.get(key)
+        if _empty(value) and mediafile is not None:
+            value = getattr(mediafile, original_key(key)) or read_raw(mediafile, key)
+        tags[key] = value
     write_tags(item, tags, enabled)
     return tags
 
 
-def differences(item, enabled):
+def differences(item, enabled, mediafile=None):
     """Fields whose values in the item's file differ from expected(): a dict
     of field -> (in the file, expected).
     """
-    mediafile = MediaFile(syspath(item.path))
+    if mediafile is None:
+        mediafile = MediaFile(syspath(item.path))
     diffs = {}
-    for key, want in expected(item, enabled).items():
+    for key, want in expected(item, enabled, mediafile).items():
         have = (
             getattr(mediafile, key)
             if key.endswith(SUFFIX)
@@ -193,4 +206,21 @@ def differences(item, enabled):
             continue
         if have != want:
             diffs[key] = (have, want)
+    return diffs
+
+
+def sync(item, enabled, pretend=False):
+    """Bring the romanized fields' tags in an item's file up to date.
+
+    Only those tags (and their *_ORIGINAL tags) are written: unlike
+    `beet write`, this leaves alone the file's other tags, which may hold
+    values the database lacks. Returns differences() from before.
+    """
+    mediafile = MediaFile(syspath(item.path), id3v23=config["id3v23"].get(bool))
+    diffs = differences(item, enabled, mediafile)
+    if diffs and not pretend:
+        mediafile.update({key: want for key, (_, want) in diffs.items()})
+        mediafile.save()
+        item.mtime = item.current_mtime()
+        item.store()
     return diffs
