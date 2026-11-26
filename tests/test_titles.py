@@ -150,3 +150,33 @@ def test_resolve_disc_titles():
     assert titles.disc_title(result, {"disc": 1}) == "Dai Ichibu"
     assert titles.disc_title(result, {}) == "Dai Ichibu"  # disc 1 by default
     assert titles.disc_title(result, {"disc": 2}) is None
+
+
+def _with_recordings(release, *recordings):
+    release = copy.deepcopy(release)
+    for track, recording in zip(release["media"][0]["tracks"], recordings):
+        track["recording"] = {"id": recording}
+    return release
+
+
+def test_resolve_matches_tracks_by_recording():
+    # The pseudo-release lists tracks 2 and 3 swapped, but with their
+    # recordings, which match the official release's.
+    official = _with_recordings(OFFICIAL, "r1", "r2", "r3")
+    swapped = _pseudo("Blue Flow", "Blue Flow", "Aoi Inori", "Glass no Yume")
+    pseudos = {"romaji": _with_recordings(swapped, "r1", "r3", "r2")}
+    result = titles.resolve(official, pseudos.__getitem__, [])  # Romaji only.
+    assert result["tracks"] == {
+        "t1": "Blue Flow",
+        "t2": "Glass no Yume",
+        "t3": "Aoi Inori",
+    }
+
+
+def test_resolve_repeated_recordings_match_by_position():
+    # The same recording twice: no telling which is which but by position.
+    official = _with_recordings(OFFICIAL, "r1", "r2", "r2")
+    pseudos = {"romaji": _with_recordings(PSEUDOS["romaji"], "r1", "r2", "r2")}
+    result = titles.resolve(official, pseudos.__getitem__, [])  # Romaji only.
+    assert result["tracks"]["t2"] == "Glass no Yume"
+    assert result["tracks"]["t3"] == "Aoi Inori"

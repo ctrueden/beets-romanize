@@ -67,6 +67,42 @@ def _positions(release):
     }
 
 
+def _recordings(positions):
+    """Map recording IDs that occur once among a release's tracks to their
+    positions.
+    """
+    counts = {}
+    for position, track in positions.items():
+        recording = (track.get("recording") or {}).get("id")
+        if recording:
+            counts.setdefault(recording, []).append(position)
+    return {rec: found[0] for rec, found in counts.items() if len(found) == 1}
+
+
+def _matched_positions(official, pseudo):
+    """Map a pseudo-release's tracks to the positions of the official
+    release's tracks they match.
+
+    Tracks match by recording where they can: pseudo-releases on MusicBrainz
+    sometimes list tracks in a different order (e.g. two tracks swapped).
+    Otherwise, by position.
+    """
+    tracks = _positions(pseudo)
+    official_recordings = _recordings(official)
+    pseudo_recordings = _recordings(tracks)
+    matched = {}
+    by_position = []
+    for position, track in tracks.items():
+        recording = (track.get("recording") or {}).get("id")
+        if recording in pseudo_recordings and recording in official_recordings:
+            matched[official_recordings[recording]] = track
+        else:
+            by_position.append((position, track))
+    for position, track in by_position:
+        matched.setdefault(position, track)
+    return matched
+
+
 def lookup(mbid, languages, prefer=TRANSLATION):
     """Find Latin titles for a release from its pseudo-releases.
 
@@ -102,7 +138,7 @@ def resolve(release, fetch, languages, prefer=TRANSLATION):
         pseudo = fetch(pseudo_id)
         if album is None and is_latin(pseudo.get("title") or ""):
             album = pseudo["title"]
-        for position, track in _positions(pseudo).items():
+        for position, track in _matched_positions(official, pseudo).items():
             title = track.get("title")
             if position not in positions and title and is_latin(title):
                 positions[position] = title
