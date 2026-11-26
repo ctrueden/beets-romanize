@@ -231,7 +231,9 @@ originals:
 Every romanized field that beets writes to files is covered (all those under
 [Path fields and functions](#path-fields-and-functions) except `work` and
 `release_group_title`). A `*_ORIGINAL` tag is added only where the Latin form
-differs. These are ordinary custom tags in each format (ID3 `TXXX` frames,
+differs. Unlike paths, tags need not be ASCII, so symbols stay as they are:
+`LOVE☆` and `Ænima` are left alone, and only the Japanese in `LOVE☆トロピカ〜ナ`
+is romanized. These are ordinary custom tags in each format (ID3 `TXXX` frames,
 Vorbis comments, MP4 freeform atoms, APEv2 and ASF attributes); players
 ignore them.
 

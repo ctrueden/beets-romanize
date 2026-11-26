@@ -174,9 +174,20 @@ class TestTagMode(PluginTestHelper):
 def test_write_tags_romanizes_other_values():
     # A value from another plugin (not the item's) is romanized as it is.
     item = {"title": "硝子の夢", "title_transl": "Glass no Yume"}
-    written = {"title": "LOVE☆"}
+    written = {"title": "愛のカケラ"}
     tags.write_tags(item, written, enabled=True)
-    assert written == {"title": "LOVE(star)", "title_original": "LOVE☆"}
+    assert written == {"title": "Ai no kakera", "title_original": "愛のカケラ"}
+
+
+def test_write_tags_keeps_symbols():
+    # Unlike paths, tags need no ASCII: symbols and Latin letters stay.
+    item = {"title": "LOVE☆トロピカ〜ナ", "album": "Ænima", "artist": "A★Teens"}
+    written = dict(item)
+    tags.write_tags(item, written, enabled=True)
+    assert written["title"] == "LOVE☆Toro pika〜Na"
+    assert written["album"] == "Ænima" and written["artist"] == "A★Teens"
+    assert written["album_original"] is None
+    assert written["artist_original"] is None
 
 
 def test_empty_lists():

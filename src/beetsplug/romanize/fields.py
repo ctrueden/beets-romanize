@@ -70,25 +70,25 @@ FIELDS = {
 }
 
 
-def latin(obj, key):
+def latin(obj, key, ascii_symbols=True):
     """The Latin form of a field of a beets Item or Album.
 
     A list for multi-valued fields; otherwise a string (or the field's value,
-    e.g. None, if empty).
+    e.g. None, if empty). `ascii_symbols` is as for text.romanize().
     """
     field = FIELDS[key]
     value = obj.get(key)
     if field.multi:
-        return [latin_value(field, v, obj) for v in value or []]
+        return [latin_value(field, v, obj, ascii_symbols) for v in value or []]
     if field.transl:
         value = text.latin_field(obj, key, field.transl)
-    return latin_value(field, value, obj)
+    return latin_value(field, value, obj, ascii_symbols)
 
 
-def latin_value(field, value, obj=None):
+def latin_value(field, value, obj=None, ascii_symbols=True):
     """The Latin form of one value of a field (without looked-up titles)."""
     if not value or not isinstance(value, str):
         return value
     if field.kind == NAME:
-        return text.romanize_name(value, obj)
-    return text.romanize(value, obj)
+        return text.romanize_name(value, obj, ascii_symbols=ascii_symbols)
+    return text.romanize(value, obj, ascii_symbols=ascii_symbols)

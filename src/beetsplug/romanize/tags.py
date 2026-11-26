@@ -135,7 +135,9 @@ def write_tags(item, tags, enabled):
     `tags` maps MediaFile fields to the values beets is writing (normally the
     item's). With tag mode `enabled`, each non-Latin value is replaced by its
     Latin form and kept in the field's *_original tag; otherwise, the
-    *_original tags are removed.
+    *_original tags are removed. Unlike in paths, symbols are kept as they
+    are (LOVE☆ stays LOVE☆), since tags need not be ASCII: only Japanese is
+    romanized.
     """
     for key in keys():
         if key not in tags:
@@ -152,12 +154,13 @@ def write_tags(item, tags, enabled):
 
 def _latin(item, key, value):
     if value == item.get(key):
-        return fields.latin(item, key)  # With any looked-up Latin form.
+        # With any looked-up Latin form.
+        return fields.latin(item, key, ascii_symbols=False)
     # Some other plugin is writing its own value: romanize that.
     field = fields.FIELDS[key]
     if field.multi:
-        return [fields.latin_value(field, v, item) for v in value or []]
-    return fields.latin_value(field, value, item)
+        return [fields.latin_value(field, v, item, False) for v in value or []]
+    return fields.latin_value(field, value, item, False)
 
 
 def _empty(value):

@@ -201,42 +201,47 @@ def symbols(s):
     return s.translate(_TRANSLIT)
 
 
-def romanize(s, obj=None, name=False):
+def romanize(s, obj=None, name=False, *, ascii_symbols=True):
     """A Latin form of a title (or other text): overrides, symbols, romaji.
 
     `obj` is the beets Item or Album the text belongs to, if any; its
     `script` and `language` decide whether kanji are read as Japanese. With
-    `name`, every romanized word is capitalized, as for a name.
+    `name`, every romanized word is capitalized, as for a name. Without
+    `ascii_symbols`, symbols are kept as they are (for tags, which need no
+    ASCII: ☆ stays ☆, and Æ stays Æ).
     """
     if not s:
         return s
-    s = symbols(override(s))
+    s = override(s)
+    if ascii_symbols:
+        s = symbols(s)
     return japanese.romanize(s, kanji=kanji_is_japanese(obj), title=name)
 
 
-def romanize_name(s, obj=None):
+def romanize_name(s, obj=None, *, ascii_symbols=True):
     """A Latin form of an artist (or other) name.
 
     Prefers, in order: overrides, Latin names from MusicBrainz, and automatic
     romanization with every word capitalized. A whole credit known from
     MusicBrainz (e.g. "シャンプー, 天道あかね") is looked up before applying
     overrides to it, which would stop it matching; the overrides then apply
-    to its parts.
+    to its parts. `ascii_symbols` is as for romanize().
     """
+    opts = {"name": True, "ascii_symbols": ascii_symbols}
     if not s:
         return s
     overrides = _load_overrides()
     if overrides and s in overrides[1]:
-        return romanize(overrides[1][s], obj, name=True)
+        return romanize(overrides[1][s], obj, **opts)
     known = aliases.lookup(s) if not is_latin(s) else None
     if known:
         latin = _override_known(s, known)
         if _has_overrides(s, latin):
-            return romanize(latin, obj, name=True)
+            return romanize(latin, obj, **opts)
     s = override(s)
     if not is_latin(s):
         s = aliases.lookup(s) or s
-    return romanize(s, obj, name=True)
+    return romanize(s, obj, **opts)
 
 
 def _has_overrides(s, latin):
