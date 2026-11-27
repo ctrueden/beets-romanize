@@ -41,6 +41,7 @@ _VARIANTS = str.maketrans(
         "濵": "濱",
         "邉": "邊",
         "德": "徳",
+        "聲": "声",
     }
 )
 
@@ -85,13 +86,8 @@ def _romanize_run(run, capitalize, title, unknown=True):
         return run  # Kanji UniDic does not know: likely Chinese.
     if "?" in romaji:
         # Some character is unknown to UniDic; romanize what we can.
-        romaji = (
-            "".join(
-                _romanize_char(ch, capitalize and i == 0, title)
-                for i, ch in enumerate(run)
-            )
-            if len(run) > 1
-            else romaji
+        romaji = "".join(
+            _romanize_char(ch, capitalize and i == 0, title) for i, ch in enumerate(run)
         )
     return romaji
 

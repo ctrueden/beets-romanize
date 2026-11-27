@@ -146,3 +146,10 @@ def test_romanize_japanese():
 def test_romanize_leaves_chinese_kanji():
     chinese = {"script": "Hant", "language": "zho"}
     assert text.romanize("趙季平", chinese) == "趙季平"
+
+
+@needs_cutlet
+def test_romanize_unknown_single_kanji():
+    # Not "?": a variant form of 声, then unidecode for kanji UniDic lacks.
+    assert text.romanize("聲") == "Koe"
+    assert "?" not in text.romanize("蕐")
