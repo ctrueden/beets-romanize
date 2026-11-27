@@ -63,6 +63,27 @@ def test_romanize_name_prefers_override_then_alias():
     assert text.romanize_name("Already Latin") == "Already Latin"
 
 
+def test_romanize_name_known_parts(monkeypatch):
+    monkeypatch.setattr(
+        aliases,
+        "_names",
+        {
+            "菊池彩": "Aya Kikuchi",
+            "古川もとあき": "Motoaki Furukawa",
+            "小西利樹": "Toshiki Konishi",
+        },
+    )
+    assert text.romanize_name("Kotaro feat. 菊池彩") == "Kotaro feat. Aya Kikuchi"
+    assert text.romanize_name("古川 もとあき") == "Motoaki Furukawa"
+    assert (
+        text.romanize_name("Toshiki Konishi (小西利樹)")
+        == "Toshiki Konishi (Toshiki Konishi)"
+    )
+    assert text.romanize_name("菊池彩・古川もとあき") == "Aya Kikuchi.Motoaki Furukawa"
+    # Only whole names: not 菊池彩 inside 菊池彩子.
+    assert "Aya Kikuchi" not in text.romanize_name("菊池彩子")
+
+
 def test_romanize_name_known_credit_with_override(monkeypatch, config):
     config["romanize"]["overrides"] = {
         "天道あかね": "Akane Tendo",

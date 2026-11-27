@@ -240,8 +240,30 @@ def romanize_name(s, obj=None, *, ascii_symbols=True):
             return romanize(latin, obj, **opts)
     s = override(s)
     if not is_latin(s):
-        s = aliases.lookup(s) or s
+        s = aliases.lookup(s) or _lookup_parts(s)
     return romanize(s, obj, **opts)
+
+
+# Separators between the names in a credit: 真田アサミ・沢城みゆき,
+# "Kotaro feat. 菊池彩", "Toshiki Konishi (小西利樹)".
+_SEPARATORS = re.compile(
+    r"(\s*(?:[・,，、&＆/／()（）\[\]［］]|\b(?:feat|ft|vs)\.|\b(?:with|meets)\b)\s*)"
+)
+
+
+def _lookup_parts(s):
+    """A credit with each name in it that has a known Latin name replaced.
+
+    Names are matched ignoring spaces, so 古川 もとあき matches 古川もとあき.
+    """
+    parts = _SEPARATORS.split(s)
+    for i in range(0, len(parts), 2):  # The names, between separators.
+        part = parts[i]
+        if part and not is_latin(part):
+            parts[i] = (
+                aliases.lookup(part) or aliases.lookup("".join(part.split())) or part
+            )
+    return "".join(parts)
 
 
 def _has_overrides(s, latin):
