@@ -93,9 +93,12 @@ def _romanize_run(run, capitalize, title, unknown=True):
 
 
 def _romanize(text, capitalize, title):
-    return _cutlet().romaji(
+    romaji = _cutlet().romaji(
         text.translate(_VARIANTS), capitalize=capitalize or title, title=title
     )
+    # Note: In title case, cutlet capitalizes after the apostrophe that
+    # separates syllabic n: "Jun'Ichi". It should be "Jun'ichi".
+    return re.sub(r"(?<=[a-z]n)'([AEIOUY])", lambda m: "'" + m[1].lower(), romaji)
 
 
 def _romanize_char(ch, capitalize, title):
