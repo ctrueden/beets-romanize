@@ -30,6 +30,7 @@ Path formats then use the `_latin` fields (`$title_latin`, `$artist_latin`,
 import requests
 from beets import ui
 from beets.plugins import BeetsPlugin
+from beets.util import displayable_path
 from mediafile import UnreadableFileError
 
 from . import aliases, fields, musicbrainz, people, text, titles
@@ -151,7 +152,7 @@ class RomanizePlugin(BeetsPlugin):
             try:
                 diffs = _tags.sync(item, self.tag_mode, pretend)
             except (OSError, UnreadableFileError) as e:
-                self._log.warning("{}: {}", item.filepath, e)
+                self._log.warning("{}: {}", displayable_path(item.path), e)
                 continue
             if not diffs:
                 continue
