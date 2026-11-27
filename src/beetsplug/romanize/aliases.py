@@ -152,29 +152,41 @@ def _known_names(artist):
     }
 
 
-def learn(entity, mbid, *credits):
+def learn(entity, mbid, *credits, force=False):
     """Fetch a recording or release, and record Latin names for its artists.
 
     Returns the number of names learned. Each of `credits` (the artist credit
     strings beets stored, e.g. item.artist) is recorded too, so that it is not
-    fetched again even if MusicBrainz knows no Latin form.
+    fetched again even if MusicBrainz knows no Latin form. Names already
+    known are kept unless `force` is true (see record()).
     """
     data = musicbrainz.get(entity, mbid, inc="artist-credits aliases")
-    return record(data.get("artist-credit") or [], *credits)
+    return record(data.get("artist-credit") or [], *credits, force=force)
 
 
-def record(credit, *credits):
-    """Record Latin names from a MusicBrainz artist credit; see learn()."""
+def record(credit, *credits, force=False):
+    """Record Latin names from a MusicBrainz artist credit; see learn().
+
+    Names already in the table are kept, unless `force` is true: the table
+    is a lockfile, and a new credit (e.g. a collaboration) must not change
+    the name of an artist already known, which would rename its folders.
+    Credits including such an artist get its known name.
+    """
     table = names()
     locales = _locales()
+
+    def name_of(artist):
+        if not force and artist["name"] in table:
+            return table[artist["name"]]
+        return latin_name(artist, locales)
 
     learned = 0
     original, credited, latin = "", "", ""
     for part in credit:
         artist = part["artist"]
         join = part.get("joinphrase", "")
-        name = latin_name(artist, locales)
-        if name and not is_latin(artist["name"]):
+        name = name_of(artist)
+        if name and not is_latin(artist["name"]) and table.get(artist["name"]) != name:
             table[artist["name"]] = name
             learned += 1
         original += artist["name"] + join
@@ -184,7 +196,7 @@ def record(credit, *credits):
     # If only some of the artists have Latin names, keep the partly Latin
     # credit; the rest is romanized later.
     for key in (original, credited):
-        if key and not is_latin(key):
+        if key and not is_latin(key) and (force or key not in table):
             table[key] = latin if latin != key else None
     # A credit stored by beets may match neither form exactly (e.g. if it was
     # edited, or mixes scripts); substitute the individual artist names.
@@ -192,11 +204,11 @@ def record(credit, *credits):
         if key and key not in table:
             if len(credit) == 1 and key in _known_names(credit[0]["artist"]):
                 # A lone artist, credited under another of its names.
-                latin = latin_name(credit[0]["artist"], locales) or key
+                latin = name_of(credit[0]["artist"]) or key
             else:
                 latin = key
                 for part in credit:
-                    name = latin_name(part["artist"], locales)
+                    name = name_of(part["artist"])
                     if name:
                         latin = latin.replace(part["artist"]["name"], name)
             table[key] = latin if latin != key else None

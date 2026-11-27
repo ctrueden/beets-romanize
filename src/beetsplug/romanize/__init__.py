@@ -179,7 +179,7 @@ class RomanizePlugin(BeetsPlugin):
                 if not musicbrainz.is_mbid(mbid):
                     continue
                 try:
-                    learned += aliases.learn(entity, mbid, credit)
+                    learned += aliases.learn(entity, mbid, credit, force=force)
                 except _LOOKUP_ERRORS as e:
                     self._log.warning("{} {}: {}", entity, mbid, e)
                     continue

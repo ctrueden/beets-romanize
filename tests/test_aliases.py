@@ -92,3 +92,24 @@ def test_record_unknown(names):
     assert names["誰か"] is None
     assert aliases.known("誰か")
     assert aliases.lookup("誰か") is None
+
+
+def test_record_keeps_known_names(names):
+    # The table is a lockfile: a new credit must not change known names.
+    names["矢井田瞳"] = "Yaiko"
+    names["小池令"] = None
+    credit = [
+        {"artist": YAIDA, "name": "矢井田瞳", "joinphrase": " & "},
+        {"artist": KOIKE, "name": "小池令"},
+    ]
+    assert aliases.record(credit, "矢井田瞳 & 小池令") == 0
+    assert names["矢井田瞳"] == "Yaiko"
+    assert names["小池令"] is None
+    # The new credit gets the known names.
+    assert names["矢井田瞳 & 小池令"] == "Yaiko & 小池令"
+
+    # Unless forced.
+    assert aliases.record(credit, "矢井田瞳 & 小池令", force=True) == 2
+    assert names["矢井田瞳"] == "Hitomi Yaida"
+    assert names["小池令"] == "Ryo Koike"
+    assert names["矢井田瞳 & 小池令"] == "Hitomi Yaida & Ryo Koike"
