@@ -190,6 +190,16 @@ def test_write_tags_keeps_symbols():
     assert written["artist_original"] is None
 
 
+def test_write_tags_keeps_unknown_kanji():
+    # Kanji that UniDic does not know is likely Chinese: kept, rather than
+    # read a character at a time ("ZhengTuo").
+    item = {"title": "掙脫", "album": "愛のカケラ"}
+    written = dict(item)
+    tags.write_tags(item, written, enabled=True)
+    assert written["title"] == "掙脫" and written["title_original"] is None
+    assert written["album"] == "Ai no kakera"
+
+
 def test_empty_lists():
     assert tags._empty([]) and tags._empty([""]) and tags._empty(None)
     assert not tags._empty(["", "梶浦由記"])

@@ -201,33 +201,34 @@ def symbols(s):
     return s.translate(_TRANSLIT)
 
 
-def romanize(s, obj=None, name=False, *, ascii_symbols=True):
+def romanize(s, obj=None, name=False, *, ascii=True):
     """A Latin form of a title (or other text): overrides, symbols, romaji.
 
     `obj` is the beets Item or Album the text belongs to, if any; its
     `script` and `language` decide whether kanji are read as Japanese. With
     `name`, every romanized word is capitalized, as for a name. Without
-    `ascii_symbols`, symbols are kept as they are (for tags, which need no
-    ASCII: ☆ stays ☆, and Æ stays Æ).
+    `ascii` (for tags, which need no ASCII), symbols are kept as they are (☆
+    stays ☆, and Æ stays Æ), and so is kanji that is likely not Japanese
+    (see japanese.romanize()).
     """
     if not s:
         return s
     s = override(s)
-    if ascii_symbols:
+    if ascii:
         s = symbols(s)
-    return japanese.romanize(s, kanji=kanji_is_japanese(obj), title=name)
+    return japanese.romanize(s, kanji=kanji_is_japanese(obj), title=name, unknown=ascii)
 
 
-def romanize_name(s, obj=None, *, ascii_symbols=True):
+def romanize_name(s, obj=None, *, ascii=True):
     """A Latin form of an artist (or other) name.
 
     Prefers, in order: overrides, Latin names from MusicBrainz, and automatic
     romanization with every word capitalized. A whole credit known from
     MusicBrainz (e.g. "シャンプー, 天道あかね") is looked up before applying
     overrides to it, which would stop it matching; the overrides then apply
-    to its parts. `ascii_symbols` is as for romanize().
+    to its parts. `ascii` is as for romanize().
     """
-    opts = {"name": True, "ascii_symbols": ascii_symbols}
+    opts = {"name": True, "ascii": ascii}
     if not s:
         return s
     overrides = _load_overrides()

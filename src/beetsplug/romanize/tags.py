@@ -155,7 +155,7 @@ def write_tags(item, tags, enabled):
 def _latin(item, key, value):
     if value == item.get(key):
         # With any looked-up Latin form.
-        return fields.latin(item, key, ascii_symbols=False)
+        return fields.latin(item, key, ascii=False)
     # Some other plugin is writing its own value: romanize that.
     field = fields.FIELDS[key]
     if field.multi:

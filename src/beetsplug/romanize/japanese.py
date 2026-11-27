@@ -79,8 +79,10 @@ def available():
 
 
 @functools.lru_cache(maxsize=65536)
-def _romanize_run(run, capitalize, title):
+def _romanize_run(run, capitalize, title, unknown=True):
     romaji = _romanize(run, capitalize, title)
+    if "?" in romaji and not (unknown or _HAS_KANA.search(run)):
+        return run  # Kanji UniDic does not know: likely Chinese.
     if "?" in romaji:
         # Some character is unknown to UniDic; romanize what we can.
         romaji = (
@@ -109,7 +111,7 @@ def _romanize_char(ch, capitalize, title):
     return unidecode(ch).strip()
 
 
-def romanize(s, kanji=True, title=False):
+def romanize(s, kanji=True, title=False, unknown=True):
     """Romanize the Japanese runs of s.
 
     If `title` is true, capitalize every word, as for names: 天野月 becomes
@@ -118,6 +120,11 @@ def romanize(s, kanji=True, title=False):
     Runs containing kana are always treated as Japanese. Runs of only kanji
     are romanized only if `kanji` is true; otherwise they are left alone, so
     that e.g. Chinese text keeps unidecode's pinyin readings.
+
+    A run with a character UniDic does not know is romanized a character at
+    a time, with unidecode for the unknown ones. Without `unknown`, runs of
+    only kanji with an unknown character are left alone instead, since they
+    are likely Chinese (掙脫, not "ZhengTuo"): for tags, which need no ASCII.
     """
     if not (_HAS_KANA.search(s) or (kanji and _HAS_KANJI.search(s))):
         return s
@@ -136,9 +143,11 @@ def romanize(s, kanji=True, title=False):
         capitalize = before == "" or before.isspace() or before in _OPENERS
         if title and run in _PARTICLES:
             # Keep particles lowercase in names: "Ranma Saotome to Akane Tendo".
-            romaji = _romanize_run(run, False, False)
+            romaji = _romanize_run(run, False, False, unknown)
         else:
-            romaji = _romanize_run(run, capitalize, title)
+            romaji = _romanize_run(run, capitalize, title, unknown)
+        if romaji == run:
+            return run
         # Separate romaji from adjacent letters and digits: "LOVEマシーン"
         # becomes "LOVE mashiin", not "LOVEmashiin".
         if before.isalnum():
