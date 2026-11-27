@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "beets-romanize"
-version = "0.1.0.dev0"
+version = "0.1.0"
 description = "Latin-script names and titles for beets paths, from MusicBrainz aliases, pseudo-releases and romanization"
 license = "Unlicense"
 authors = [{name = "Curtis Rueden", email = "curtis@rueden.us"}]
