@@ -33,6 +33,7 @@ dependencies = [
     "confuse",
     "mediafile",
     "requests",
+    "unidecode",
 ]
 
 [project.optional-dependencies]
