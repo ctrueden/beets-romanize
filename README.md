@@ -250,9 +250,10 @@ date, so use `beet romanize` for that:
 - **After changing overrides** (or anything else that changes Latin forms):
   `beet romanize` again. It writes only files whose tags would change.
 
-`beet romanize` writes only the romanized fields' tags (and their
+`beet romanize` writes only the tags of fields it romanizes (and their
 `*_ORIGINAL` tags), so tags that the files have but the database lacks (say,
-ISRCs from another tagger) survive. Where a romanized field is empty in the
+ISRCs from another tagger) survive, and so do Latin values that differ from
+the database's (leave those to `beet write`). Where a romanized field is empty in the
 database but not in a file (e.g. an `ARTISTS` tag from before beets had that
 field), the file's value is romanized.
 - **Turning tag mode off:** run `beet write`, which restores the original

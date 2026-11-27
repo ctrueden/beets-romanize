@@ -195,29 +195,34 @@ def expected(item, enabled, mediafile=None):
 def differences(item, enabled, mediafile=None):
     """Fields whose values in the item's file differ from expected(): a dict
     of field -> (in the file, expected).
+
+    Only fields that tag mode romanizes (with an *_ORIGINAL tag wanted) or
+    has romanized before (with an *_ORIGINAL tag in the file) count. Other
+    differences between the database and the file (e.g. composers that the
+    file joins in one string) are left for `beet write`.
     """
     if mediafile is None:
         mediafile = MediaFile(syspath(item.path))
+    tags = expected(item, enabled, mediafile)
     diffs = {}
-    for key, want in expected(item, enabled, mediafile).items():
-        have = (
-            getattr(mediafile, key)
-            if key.endswith(SUFFIX)
-            else read_raw(mediafile, key)
-        )
-        if _empty(have) and _empty(want):
-            continue
-        if have != want:
-            diffs[key] = (have, want)
+    for key in keys():
+        okey = original_key(key)
+        have, ohave = read_raw(mediafile, key), getattr(mediafile, okey)
+        if _empty(tags[okey]) and _empty(ohave):
+            continue  # Nothing to romanize, nor to restore.
+        for k, h, w in ((key, have, tags[key]), (okey, ohave, tags[okey])):
+            if not (_empty(h) and _empty(w)) and h != w:
+                diffs[k] = (h, w)
     return diffs
 
 
 def sync(item, enabled, pretend=False):
     """Bring the romanized fields' tags in an item's file up to date.
 
-    Only those tags (and their *_ORIGINAL tags) are written: unlike
-    `beet write`, this leaves alone the file's other tags, which may hold
-    values the database lacks. Returns differences() from before.
+    Only the tags of fields to romanize or restore (see differences()) are
+    written: unlike `beet write`, this leaves alone the file's other tags,
+    which may hold values the database lacks. Returns differences() from
+    before.
     """
     mediafile = MediaFile(syspath(item.path), id3v23=config["id3v23"].get(bool))
     diffs = differences(item, enabled, mediafile)

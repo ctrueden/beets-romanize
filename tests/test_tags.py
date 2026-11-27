@@ -163,6 +163,24 @@ class TestTagMode(PluginTestHelper):
         item.load()
         assert item.mtime == item.current_mtime()
 
+        # Fields with nothing to romanize are left alone, even if the
+        # database differs.
+        item.composers = ["Erez Aizen", "Amit Duvdevani"]
+        item.store()
+        mediafile = MediaFile(item.path)
+        mediafile.composers = ["Erez Aizen, Amit Duvdevani"]
+        mediafile.composers_original = None
+        mediafile.save()
+        diffs = tags.differences(item, enabled=True)
+        assert "composers" not in diffs and "composers_original" not in diffs
+        # But a Latin form written before is restored, if no longer wanted.
+        mediafile.composers_original = ["Erez Aizen, Amit Duvdevani"]
+        mediafile.save()
+        assert tags.differences(item, enabled=True)["composers"] == (
+            ["Erez Aizen, Amit Duvdevani"],
+            ["Erez Aizen", "Amit Duvdevani"],
+        )
+
         # Syncing without tag mode restores the file's own value too.
         self.tag_mode(False)
         tags.sync(item, enabled=False)
