@@ -18,8 +18,9 @@
 music is looked up during import, before its files are moved.
 
 With `tags`, the files' tags get the Latin forms too, keeping the originals
-in *_ORIGINAL tags (see tags.py); `beet romanize` then also writes the files
-whose tags are out of date, or with `-p`, only lists them.
+in *_ORIGINAL tags (see tags.py). `beet romanize` also writes the files whose
+tags are out of date (or, without `tags`, still have Latin forms to undo), or
+with `-p`, only lists them.
 
 Path formats then use the `_latin` fields (`$title_latin`, `$artist_latin`,
 `$composer_latin`...; see fields.py), or the template functions
@@ -71,9 +72,10 @@ class RomanizePlugin(BeetsPlugin):
 
         self.tag_mode = self.config["tags"].get(bool)
         _tags.register()
-        _tags.read_originals(self.tag_mode)
-        # Even with tag mode off, so that `beet write` removes the *_ORIGINAL
-        # tags left from when it was on.
+        # Even with tag mode off, so that the originals in files written in
+        # tag mode are never mistaken for changes, and that writing a file
+        # removes its *_ORIGINAL tags.
+        _tags.read_originals()
         self.register_listener("write", self.on_write)
 
         if self.config["auto"].get(bool):
@@ -109,8 +111,7 @@ class RomanizePlugin(BeetsPlugin):
             "-p",
             "--pretend",
             action="store_true",
-            help="with tag mode, only list the files whose tags would change "
-            "(and look nothing up)",
+            help="only list the files whose tags would change (and look nothing up)",
         )
 
         def func(lib, opts, args):
@@ -121,10 +122,7 @@ class RomanizePlugin(BeetsPlugin):
                     self.fetch_people(items, force=opts.force, verbose=True)
                 if self.config["titles"].get(bool):
                     self.fetch_titles(items, force=opts.force, verbose=True)
-            if self.tag_mode:
-                self.sync_tags(items, pretend=opts.pretend)
-            elif opts.pretend:
-                self._log.info("Tag mode is off; nothing to write.")
+            self.sync_tags(items, pretend=opts.pretend)
 
         cmd.func = func
         return [cmd]
@@ -145,7 +143,9 @@ class RomanizePlugin(BeetsPlugin):
         _tags.write_tags(item, tags, self.tag_mode)
 
     def sync_tags(self, items, pretend=False):
-        """Rewrite the romanized tags of files where they differ from tag mode's."""
+        """Rewrite the romanized tags of files where they are out of date:
+        in tag mode, where the Latin forms differ from those wanted;
+        otherwise, where Latin forms written in tag mode remain."""
         changed = 0
         for item in items:
             try:

@@ -114,12 +114,34 @@ class TestTagMode(PluginTestHelper):
         item = self._item()
         item.try_sync(write=True, move=False)
         self.tag_mode(False)
-        self.run_command("write")
+
+        # beets still reads the originals: `beet update` keeps them.
+        os.utime(item.path, (item.mtime + 10, item.mtime + 10))
+        self.run_command("update")
+        item.load()
+        assert item.title == "硝子の夢"
+        assert item.composers == ["梶浦由記", "Nobuo Uematsu"]
+
+        self.run_command("romanize", "-p")
+        assert self._raw(item)["title"] == "Glass no Yume"  # Pretend: unchanged.
+        self.run_command("romanize")
         raw = self._raw(item)
         assert raw["title"] == "硝子の夢"
         assert raw["composers"] == ["梶浦由記", "Nobuo Uematsu"]
         assert raw["title_original"] is None
         assert raw["artist_original"] is None
+        item.load()
+        assert item.mtime == item.current_mtime()
+
+    def test_tag_mode_off_writing_restores_originals(self):
+        self.tag_mode(True)
+        item = self._item()
+        item.try_sync(write=True, move=False)
+        self.tag_mode(False)
+        item.write()  # As `beet write` does for a file with other changes.
+        raw = self._raw(item)
+        assert raw["title"] == "硝子の夢"
+        assert raw["title_original"] is None
 
     def test_sync(self, caplog):
         item = self._item()

@@ -9,17 +9,19 @@ each original in a tag of its own (TITLE_ORIGINAL=硝子の夢). Three parts:
 
 - Writing: a `write` event handler, which beets calls just before it writes
   a file's tags, swaps in the Latin forms and adds the *_ORIGINAL tags. With
-  tag mode off, it removes any *_ORIGINAL tags instead, so `beet write`
-  restores the original values.
+  tag mode off, it removes any *_ORIGINAL tags instead, so writing a file
+  restores its original values.
 - Reading: the fields' descriptors on beets' MediaFile class are wrapped, so
-  that beets reads a field's *_ORIGINAL tag where a file has one. Then beets
-  always sees the original values: `beet write` does not find the Latin
-  forms to be changes (and rewrite every file each time), and `beet update`
-  and imports do not read them into the database.
+  that beets reads a field's *_ORIGINAL tag where a file has one, even with
+  tag mode off. Then beets always sees the original values: `beet write`
+  does not find the Latin forms to be changes (and rewrite every file each
+  time), and `beet update` and imports do not read them into the database.
 - Syncing: `sync()` rewrites the romanized fields' tags in files where they
   differ from what tag mode would write, e.g. after turning tag mode on, or
-  after the overrides or looked-up titles change. (`beet write` cannot tell,
-  since it sees the original values.) It leaves the files' other tags alone.
+  after the overrides or looked-up titles change; with tag mode off, it
+  restores the originals in files written in tag mode. (`beet write` cannot
+  tell, since it sees the original values.) It leaves the files' other tags
+  alone.
 """
 
 import copy
@@ -91,7 +93,7 @@ _raw = {}  # field -> its original (unwrapped) MediaFile descriptor
 _wrapper_classes = {}  # descriptor class -> its subclass preferring originals
 
 
-def read_originals(enabled):
+def read_originals(enabled=True):
     """Whether beets reads each field's *_ORIGINAL tag, where a file has one."""
     for key in keys():
         raw = _raw.setdefault(key, MediaFile.__dict__[key])
