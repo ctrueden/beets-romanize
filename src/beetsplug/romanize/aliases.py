@@ -19,6 +19,8 @@ that is empty), as for the musicbrainz plugin's own alias handling.
 
 import json
 import os
+import re
+import unicodedata
 
 from confuse import ConfigError
 
@@ -98,6 +100,7 @@ def latin_name(artist, locales=None):
         locales = _locales()
 
     aliases = [a for a in artist.get("aliases", []) if is_latin(a["name"])]
+    sort_words = _words(artist.get("sort-name"))
 
     def rank(alias):
         locale = alias.get("locale") or ""
@@ -106,6 +109,13 @@ def latin_name(artist, locales=None):
             not locale.endswith("-Latn"),
             alias.get("type") == "Search hint",
             not alias.get("primary"),
+            # Note: Beyond these, aliases come in no useful order (e.g. "Ryo"
+            # before "Ryo Yoshimata", or a legal name first), so prefer stage
+            # names, then those agreeing with the sort name ("Yoshimata,
+            # Ryo"), then those not in mixed capitals ("RYUUZAKI Kouji").
+            alias.get("type") == "Legal name",
+            _words(alias["name"]) != sort_words,
+            _mixed_caps(alias["name"]),
         )
 
     if aliases:
@@ -118,6 +128,22 @@ def latin_name(artist, locales=None):
         return f"{first} {last}" if sep else sort_name
 
     return None
+
+
+def _words(name):
+    """The words of a name, ignoring order, case, punctuation and how long
+    vowels are written: "Ryuuzaki, Kouji" and "Koji Ryuzaki" have the same
+    words."""
+    s = unicodedata.normalize("NFKD", (name or "").replace(",", " "))
+    s = "".join(ch for ch in s if not unicodedata.combining(ch)).casefold()
+    s = re.sub(r"ou|oo|oh(?![aeiou])", "o", s).replace("uu", "u")
+    return frozenset(re.sub(r"['\-]", "", s).split())
+
+
+def _mixed_caps(name):
+    """Whether some words of a name, but not all, are in capitals."""
+    caps = [w.isupper() and len(w) > 1 for w in re.findall(r"[^\W\d_]+", name)]
+    return any(caps) and not all(caps)
 
 
 def _known_names(artist):

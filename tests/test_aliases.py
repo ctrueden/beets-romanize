@@ -32,6 +32,36 @@ def test_latin_name_prefers_locale():
     assert aliases.latin_name(YAIDA, ["de"]) == "Yaida Hitomi"
 
 
+def test_latin_name_agrees_with_sort_name():
+    # Aliases with no locale, in no useful order.
+    artist = {
+        "name": "室姫深",
+        "sort-name": "Murohime, Shin",
+        "aliases": [
+            {"name": "Ryo", "locale": None},
+            {"name": "Minoru Kojima", "locale": None, "type": "Legal name"},
+            {"name": "Shin Murohime", "locale": None},
+        ],
+    }
+    assert aliases.latin_name(artist) == "Shin Murohime"
+    # Otherwise, a stage name before a legal name.
+    artist["aliases"] = artist["aliases"][:2][::-1]
+    assert aliases.latin_name(artist) == "Ryo"
+    # An alias in a preferred locale still comes first, even a legal name.
+    artist["aliases"].append({"name": "Shin", "locale": "en", "type": "Legal name"})
+    assert aliases.latin_name(artist) == "Shin"
+
+
+def test_latin_name_agreement_ignores_long_vowels():
+    artist = {
+        "name": "竜崎孝路",
+        "sort-name": "Ryuuzaki, Kouji",
+        "aliases": [{"name": "RYUUZAKI Kouji"}, {"name": "Koji Ryuzaki"}],
+    }
+    # Both agree with the sort name; mixed capitals lose.
+    assert aliases.latin_name(artist) == "Koji Ryuzaki"
+
+
 def test_latin_name_falls_back_to_sort_name():
     assert aliases.latin_name(KOIKE) == "Ryo Koike"
     assert aliases.latin_name({"name": "誰か", "sort-name": "誰か"}) is None
