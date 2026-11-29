@@ -361,6 +361,8 @@ is romanized. These `*_ORIGINAL` tags are ordinary custom tags in each format
 (ID3 `TXXX` frames, Vorbis comments, MP4 freeform atoms, APEv2 and ASF
 attributes); players ignore them.
 
+#### Consequences of using tag mode
+
 Since the database keeps the originals, commands like `beet mbsync`,
 `beet modify`, and re-imports work as usual, and the Latin forms are
 recomputed whenever a file is written. When reading files, beets reads a
@@ -389,6 +391,27 @@ tags that only the files have.
 
 If another program changes a file's tags, beets still reads the
 `*_ORIGINAL` values; so to change a value, change it in beets.
+
+> [!NOTE]
+> This has a tricky consequence with the `beet info` command: without `-l`,
+> `beet info` would normally report on the tag values in matching files, but
+> because `beets-romanize` intercepts all tag requests to report `*_ORIGINAL`
+> values instead when present, `beet info` too will report those original
+> non-romanized values, not the Latin forms in the files' tags. To see a file's
+> true tag values, you can run beets with only the `info` plugin loaded:
+>
+> ```shell
+> beet -p info info <query>
+> ```
+>
+> Or ask an external command directly, e.g.:
+>
+> ```shell
+> beet ls -p <query> | while read p; do
+>   echo; echo "[$p]"
+>   mediainfo "$p"
+> done
+> ```
 
 ## Where the data is kept
 
